@@ -1,0 +1,50 @@
+{
+  "id": "recurring-transactions",
+  "name": "Recurring Transactions",
+  "version": "1.1.1",
+  "description": "Schedule recurring deposits, transfers and investments, and post them automatically or after review.",
+  "author": "Timo Leuenberger",
+  "main": "dist/addon.js",
+  "sdkVersion": "3.13.1",
+  "minWealthfolioVersion": "3.13.1",
+  "enabled": true,
+  "hostDependencies": {
+    "@tanstack/react-query": "^5.90.0",
+    "@wealthfolio/addon-sdk": "^3.13.1",
+    "@wealthfolio/ui": "^3.13.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "permissions": [
+    {
+      "category": "accounts",
+      "functions": ["getAll"],
+      "purpose": "List the accounts you can schedule transactions for"
+    },
+    {
+      "category": "activities",
+      "functions": ["checkImport", "import"],
+      "purpose": "Check for duplicates and record the transactions you schedule"
+    },
+    {
+      "category": "market-data",
+      "functions": ["searchTicker"],
+      "purpose": "Find the security for a recurring investment"
+    },
+    {
+      "category": "quotes",
+      "functions": ["getHistory"],
+      "purpose": "Look up the daily price of a recurring investment when there is no intraday price"
+    },
+    {
+      "category": "network",
+      "functions": ["request"],
+      "purpose": "Get the market price at the scheduled time from Yahoo Finance"
+    }
+  ],
+  "network": {
+    "allowedHosts": ["query1.finance.yahoo.com"]
+  },
+  "keywords": ["wealthfolio", "addon", "recurring", "deposits", "transfers", "investments"],
+  "license": "MIT"
+}
