@@ -28,6 +28,9 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+        env:
+          # esbuild ships its binary as a dependency, so its build script can be skipped.
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
 
       - name: Check versions match
         id: version
