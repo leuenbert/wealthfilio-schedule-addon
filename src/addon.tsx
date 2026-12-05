@@ -6,6 +6,7 @@ import { Runner } from './lib/runner';
 import { pending } from './lib/schedule';
 
 const ID = 'recurring-transactions';
+const ROUTE = `/addons/${ID}`;
 const CHECK_INTERVAL = 60 * 1000;
 
 // The manifest declares no `contributes.routes` on purpose. Wealthfolio starts
@@ -31,18 +32,22 @@ const enable: AddonEnableFunction = (ctx) => {
     </QueryClientProvider>
   );
 
-  ctx.router.add({ id: ID, path: `/addons/${ID}`, component: RecurringRoute });
+  ctx.router.add({ id: ID, path: ROUTE, component: RecurringRoute });
   const sidebarItem = ctx.sidebar.addItem({
     id: ID,
     label: 'Recurring',
     icon: 'calendar',
-    route: `/addons/${ID}`,
+    route: ROUTE,
     order: 100,
   });
 
   void runNow().then(() => {
     const due = runner.getSnapshot().schedules.flatMap((schedule) => pending(schedule, localTime())).length;
-    if (due) ctx.api.toast.info(due === 1 ? '1 recurring transaction to review' : `${due} recurring transactions to review`);
+    if (!due) return;
+    ctx.api.toast.info(due === 1 ? '1 recurring transaction to review' : `${due} recurring transactions to review`);
+    void ctx.api.navigation.navigate(ROUTE).catch((error) =>
+      ctx.api.logger.error(`Couldn't open the review page: ${String(error)}`),
+    );
   });
   const timer = setInterval(() => void runNow(), CHECK_INTERVAL);
 
