@@ -1,32 +1,27 @@
 # Recurring Transactions for Wealthfolio
 
-Schedule deposits, transfers between accounts and investments that repeat. Each schedule either posts automatically or waits for your review.
+Set up deposits, transfers and investments once, and the add-on records them in Wealthfolio on the dates you choose. It only writes records: it moves no money and places no orders.
 
 Requires Wealthfolio 3.13.1 or newer.
 
-## Install
+## What it does
 
-1. Download the ZIP from this repository's releases.
-2. In Wealthfolio, open the add-on settings and choose **Install from File**.
+- **Deposits** into one account, such as your salary.
+- **Transfers** between two accounts in the same currency.
+- **Investments** for a fixed amount or a fixed number of shares, priced at the market price at the scheduled time.
 
-## Schedules
+Schedules repeat every N days, weeks, months or years. You can pick weekdays, days of the month or a pattern such as the first Monday, and move weekend dates to Friday or Monday.
 
-- Repeat every N days, weeks, months or years.
-- Set the time of day.
-- Pick weekdays, days of the month, or a pattern such as the first Monday.
-- Move dates that fall on a weekend to Friday or Monday.
-- End on a date, after a number of times, or never.
-
-With **Review before execution** on, you can edit, post or skip each transaction. With it off, transactions post while Wealthfolio is open, and missed dates post the next time you open it. Dates before you last saved the schedule always wait for review.
+A schedule either posts on its own while Wealthfolio is open, catching up on missed dates at the next launch, or waits on the **Recurring** page for you to edit, post or skip. Dates before you last saved a schedule always wait for review.
 
 ## Good to know
 
-- The add-on records transactions in Wealthfolio. It doesn't move money or place orders.
-- Transfers need two accounts in the same currency.
-- Investments use the market price at the scheduled time, or the next trade if the market is closed. If no price arrives within seven days, you're asked for one.
-- Prices are exact to the minute for the last 25 days. Older dates use 5-minute, then hourly prices. Securities without intraday prices use the daily price.
-- If you use Wealthfolio on several devices, let them sync before opening the app on the next one. Two devices that post before syncing can record the same transaction twice.
-- The add-on asks Yahoo Finance for prices. It sends the security's symbol and the time, and nothing about your accounts or amounts. Schedules are stored in Wealthfolio.
+- Prices come from Yahoo Finance, which receives only the symbol and time. If the market was closed, the add-on uses the next trade. With no price after seven days, it asks you for one.
+- On several devices, let Wealthfolio sync before switching, or a transaction can post twice.
+
+## Install
+
+Download the ZIP from [releases](../../releases), then choose **Install from File** in Wealthfolio's add-on settings.
 
 ## Development
 
@@ -38,7 +33,7 @@ pnpm type-check
 pnpm bundle       # creates the ZIP in dist/
 ```
 
-The manifest declares no `contributes.routes`, because Wealthfolio only starts add-ons at launch when they don't.
+The manifest declares no `contributes.routes`, so Wealthfolio starts the add-on at launch and automatic schedules run without opening the page.
 
 ## License
 
