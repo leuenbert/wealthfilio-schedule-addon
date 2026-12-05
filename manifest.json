@@ -1,7 +1,7 @@
 {
   "id": "recurring-transactions",
   "name": "Recurring Transactions",
-  "version": "1.1.1",
+  "version": "1.0.0",
   "description": "Schedule recurring deposits, transfers and investments, and post them automatically or after review.",
   "author": "Timo Leuenberger",
   "main": "dist/addon.js",
