@@ -1,4 +1,5 @@
 import type { HostAPI } from '@wealthfolio/addon-sdk';
+import type { Message } from '../i18n/translate';
 import { type Draft, type PostingAPI, post, prepare } from './posting';
 import { type ISODate, type LocalTime, type Occurrence, addDays, localTime } from './recurrence';
 import { type Outcome, type Schedule, markHandled, pending } from './schedule';
@@ -13,11 +14,12 @@ export interface Snapshot {
   error: string | null;
   schedules: Schedule[];
   /** Why an automatic occurrence was not posted, by `noteKey`. */
-  notes: Record<string, string>;
+  notes: Record<string, Message>;
 }
 
 export const noteKey = (scheduleId: string, key: ISODate) => `${scheduleId}:${key}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const sameNote = (a?: Message, b?: Message) => JSON.stringify(a) === JSON.stringify(b);
 
 type RunnerAPI = PostingAPI & Pick<HostAPI, 'storage'>;
 
@@ -88,7 +90,7 @@ export class Runner {
   /** Posts every due automatic occurrence and returns how many were recorded. */
   run(): Promise<{ posted: number; failed: number }> {
     return this.exclusive(async () => {
-      const notes: Record<string, string> = {};
+      const notes: Record<string, Message> = {};
       const result = { posted: 0, failed: 0 };
       for (const schedule of await this.read()) {
         if (schedule.review) continue;
@@ -112,8 +114,8 @@ export class Runner {
             if (!final) {
               const expired = addDays(occurrence.date, PRICE_WAIT_DAYS) < this.now().slice(0, 10);
               notes[note] = expired
-                ? 'No price found. Enter one to post this.'
-                : 'Waiting for a price. Posts automatically once there is one.';
+                ? { key: 'notes.noPrice' }
+                : { key: 'notes.waitingForPrice' };
               continue;
             }
             const outcome = await this.handle(schedule.id, occurrence, (s) =>
@@ -121,9 +123,9 @@ export class Runner {
             );
             if (outcome === 'posted') result.posted++;
           } catch (error) {
-            notes[note] = message(error);
+            notes[note] = { text: message(error) };
             // Only a new failure is worth interrupting the user for.
-            if (this.snapshot.notes[note] !== notes[note]) result.failed++;
+            if (!sameNote(this.snapshot.notes[note], notes[note])) result.failed++;
           }
         }
       }

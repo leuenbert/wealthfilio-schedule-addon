@@ -4,6 +4,7 @@ import {
   Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@wealthfolio/ui';
 import { type ReactElement, useId } from 'react';
+import { useT } from '../i18n';
 
 interface ChoiceProps<T extends string> {
   label: string;
@@ -72,6 +73,7 @@ interface ConfirmProps {
 }
 
 export function Confirm({ trigger, title, description, action, onConfirm }: ConfirmProps) {
+  const { t } = useT();
   return (
     <AlertDialog>
       <AlertDialogTrigger render={trigger} />
@@ -81,7 +83,7 @@ export function Confirm({ trigger, title, description, action, onConfirm }: Conf
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>{action}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

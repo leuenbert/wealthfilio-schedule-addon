@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { Button } from '@wealthfolio/ui';
 import { useEffect, useState } from 'react';
+import { useT } from '../i18n';
 import type { ScheduledAsset } from '../lib/schedule';
 import { Field } from './fields';
 
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function AssetSearch({ ctx, asset, fallbackCurrency, onChange }: Props) {
+  const { t } = useT();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -33,17 +35,17 @@ export function AssetSearch({ ctx, asset, fallbackCurrency, onChange }: Props) {
           <p className="text-muted-foreground truncate text-sm">{asset.name}</p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
-          Change
+          {t('asset.change')}
         </Button>
       </div>
     );
 
   return (
     <div className="space-y-2">
-      <Field label="Invest in" value={text} placeholder="Search by name or symbol" onChange={setText} />
-      {search.isFetching && <p className="text-muted-foreground text-sm">Searching…</p>}
-      {search.isError && <p className="text-destructive text-sm">Search failed. Try again.</p>}
-      {search.data?.length === 0 && <p className="text-muted-foreground text-sm">No matches.</p>}
+      <Field label={t('asset.investIn')} value={text} placeholder={t('asset.search')} onChange={setText} />
+      {search.isFetching && <p className="text-muted-foreground text-sm">{t('asset.searching')}</p>}
+      {search.isError && <p className="text-destructive text-sm">{t('asset.searchFailed')}</p>}
+      {search.data?.length === 0 && <p className="text-muted-foreground text-sm">{t('asset.noMatches')}</p>}
       {!!search.data?.length && (
         <ul className="divide-y rounded-md border">
           {search.data.slice(0, 8).map((result) => (

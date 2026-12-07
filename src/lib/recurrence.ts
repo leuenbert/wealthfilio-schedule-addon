@@ -92,15 +92,16 @@ function shiftWeekend(date: ISODate, rule: Recurrence): ISODate {
   return addDays(date, weekday === 6 ? 2 : 1);
 }
 
+/** What is wrong with a rule, as a translation key, or null. */
 export function validateRecurrence(rule: Recurrence): string | null {
   if (!Number.isInteger(rule.every) || rule.every < 1 || rule.every > 999)
-    return 'Repeat every 1 to 999 days, weeks, months or years.';
-  if (rule.unit === 'week' && !rule.weekdays.length) return 'Choose at least one weekday.';
+    return 'errors.every';
+  if (rule.unit === 'week' && !rule.weekdays.length) return 'errors.weekdays';
   if ((rule.unit === 'month' || rule.unit === 'year') && !rule.nth && !rule.monthDays.length)
-    return 'Choose at least one day of the month.';
-  if (rule.end.kind === 'on' && !isDate(rule.end.date)) return 'Choose an end date.';
+    return 'errors.monthDays';
+  if (rule.end.kind === 'on' && !isDate(rule.end.date)) return 'errors.endDate';
   if (rule.end.kind === 'after' && (!Number.isInteger(rule.end.count) || rule.end.count < 1))
-    return 'Enter how many times to repeat.';
+    return 'errors.count';
   return null;
 }
 

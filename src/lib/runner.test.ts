@@ -136,7 +136,7 @@ describe('Runner', () => {
     const quote = (timestamp: string, close: number) => ({ timestamp, close, currency: 'GBp' }) as Quote;
     fake.host.quotes = [quote('2026-11-30T00:00:00Z', 9000)];
     expect(await runner.run()).toEqual({ posted: 0, failed: 0 });
-    expect(runner.getSnapshot().notes[noteKey('s1', '2026-12-01')]).toMatch(/Waiting/);
+    expect(runner.getSnapshot().notes[noteKey('s1', '2026-12-01')]).toEqual({ key: 'notes.waitingForPrice' });
     now = '2026-12-02T12:00';
     fake.host.quotes.push(quote('2026-12-02T00:00:00Z', 5000));
     await runner.run();
@@ -187,7 +187,7 @@ describe('Runner', () => {
     now = '2026-12-01T15:31';
     await runner.run();
     expect(fake.host.requests).toHaveLength(1);
-    expect(runner.getSnapshot().notes[noteKey('s1', '2026-12-01')]).toMatch(/Waiting/);
+    expect(runner.getSnapshot().notes[noteKey('s1', '2026-12-01')]).toEqual({ key: 'notes.waitingForPrice' });
     now = '2026-12-02T09:00';
     fake.host.chart = chart('GBp', [['2026-12-02T08:00', 4000]]);
     await runner.run();

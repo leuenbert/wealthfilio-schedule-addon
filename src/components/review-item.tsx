@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { Button, useAmountFormatting, useDateFormatting, useNumberFormatting } from '@wealthfolio/ui';
 import { useState } from 'react';
+import { type Message, render, useT } from '../i18n';
 import { type Draft, prepare, withPrice } from '../lib/posting';
 import { type Occurrence, isDate, isTime } from '../lib/recurrence';
 import type { Schedule } from '../lib/schedule';
@@ -12,12 +13,13 @@ interface Props {
   schedule: Schedule;
   occurrence: Occurrence;
   accountNames: string;
-  note?: string;
+  note?: Message;
   onPost: (draft: Draft) => Promise<void>;
   onSkip: () => Promise<void>;
 }
 
 export function ReviewItem({ ctx, schedule, occurrence, accountNames, note, onPost, onSkip }: Props) {
+  const { t } = useT();
   const { formatAmount } = useAmountFormatting();
   const { formatCalendarDate, formatTimeOfDay } = useDateFormatting();
   const { formatQuantity } = useNumberFormatting();
@@ -62,51 +64,55 @@ export function ReviewItem({ ctx, schedule, occurrence, accountNames, note, onPo
         <div className="min-w-0">
           <p className="font-medium">{schedule.name}</p>
           <p className="text-muted-foreground text-sm">
-            {validWhen ? formatCalendarDate(draft.date) : 'No date or time'}
+            {validWhen ? formatCalendarDate(draft.date) : t('review.noDateOrTime')}
             {validWhen && draft.time && `, ${formatTimeOfDay(draft.time)}`} · {accountNames}
           </p>
           {investing && (
             <p className="text-muted-foreground text-sm">
               {draft.price > 0
-                ? `${formatQuantity(draft.quantity)} ${schedule.asset?.symbol} at ${formatAmount(draft.price, schedule.currency)}`
+                ? t('review.quantityAt', {
+                    quantity: formatQuantity(draft.quantity),
+                    symbol: schedule.asset?.symbol ?? '',
+                    price: formatAmount(draft.price, schedule.currency),
+                  })
                 : prepared.isLoading
-                  ? 'Looking up the price…'
-                  : 'No price found. Edit to enter one.'}
+                  ? t('review.lookingUpPrice')
+                  : t('review.noPrice')}
             </p>
           )}
           {prepared.data?.final === false && draft.price > 0 && edits.price === undefined && (
-            <p className="text-sm">No price for this time yet. This is the latest daily price.</p>
+            <p className="text-sm">{t('review.dailyPrice')}</p>
           )}
-          {note && <p className="text-sm">{note}</p>}
+          {note && <p className="text-sm">{render(note, t)}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {draft.amount > 0 && (
             <span className="mr-2 font-medium tabular-nums">{formatAmount(draft.amount, schedule.currency)}</span>
           )}
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Edit'}
+            {editing ? t('review.done') : t('common.edit')}
           </Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(onSkip)}>
-            Skip
+            {t('review.skip')}
           </Button>
           <Button size="sm" disabled={busy || !ready} onClick={() => void act(() => onPost(draft))}>
-            Post
+            {t('review.post')}
           </Button>
         </div>
       </div>
       {editing && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Date" type="date" value={when.date} onChange={(value) => setEdits({ ...edits, date: value })} />
-          <Field label="Time" type="time" value={when.time} onChange={(value) => setEdits({ ...edits, time: value })} />
+          <Field label={t('common.date')} type="date" value={when.date} onChange={(value) => setEdits({ ...edits, date: value })} />
+          <Field label={t('common.time')} type="time" value={when.time} onChange={(value) => setEdits({ ...edits, time: value })} />
           <Field
-            label={shares ? 'Shares' : `Amount (${schedule.currency})`}
+            label={shares ? t('common.shares') : t('common.amountIn', { currency: schedule.currency })}
             type="number"
             value={size}
             onChange={(value) => setEdits({ ...edits, size: value })}
           />
           {investing && (
             <Field
-              label={`Price (${schedule.currency})`}
+              label={t('review.priceIn', { currency: schedule.currency })}
               type="number"
               value={price}
               onChange={(value) => setEdits({ ...edits, price: value })}

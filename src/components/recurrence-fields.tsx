@@ -1,17 +1,18 @@
 import { Button } from '@wealthfolio/ui';
-import { NTH, WEEKDAYS } from '../lib/describe';
+import { capitalize, useT } from '../i18n';
+import { nthKey, weekdayName } from '../lib/describe';
 import { type ISODate, type Recurrence, dayOf, weekdayOf } from '../lib/recurrence';
 import { Choice, Field } from './fields';
 
 const PRESETS = {
-  daily: { label: 'Every day', unit: 'day', every: 1 },
-  weekdays: { label: 'Every weekday (Mon–Fri)', unit: 'week', every: 1 },
-  weekly: { label: 'Weekly', unit: 'week', every: 1 },
-  biweekly: { label: 'Every two weeks', unit: 'week', every: 2 },
-  monthly: { label: 'Monthly', unit: 'month', every: 1 },
-  quarterly: { label: 'Quarterly', unit: 'month', every: 3 },
-  halfyearly: { label: 'Every six months', unit: 'month', every: 6 },
-  yearly: { label: 'Yearly', unit: 'year', every: 1 },
+  daily: { unit: 'day', every: 1 },
+  weekdays: { unit: 'week', every: 1 },
+  weekly: { unit: 'week', every: 1 },
+  biweekly: { unit: 'week', every: 2 },
+  monthly: { unit: 'month', every: 1 },
+  quarterly: { unit: 'month', every: 3 },
+  halfyearly: { unit: 'month', every: 6 },
+  yearly: { unit: 'year', every: 1 },
 } as const;
 type Preset = keyof typeof PRESETS;
 
@@ -32,7 +33,7 @@ const toggle = (list: number[], item: number) =>
 function Toggles(props: {
   label: string;
   minWidth: string;
-  items: { value: number; label: string; name: string }[];
+  items: { value: number; label: string; name: string; wide?: boolean }[];
   selected: number[];
   onToggle: (value: number) => void;
 }) {
@@ -50,7 +51,7 @@ function Toggles(props: {
           size="sm"
           className="px-0"
           // "Last day" needs the room of three dates.
-          style={item.label.length > 3 ? { gridColumn: 'span 3' } : undefined}
+          style={item.wide ? { gridColumn: 'span 3' } : undefined}
           variant={props.selected.includes(item.value) ? 'default' : 'outline'}
           aria-pressed={props.selected.includes(item.value)}
           aria-label={item.name}
@@ -70,6 +71,7 @@ interface Props {
 }
 
 export function RecurrenceFields({ rule, start, onChange }: Props) {
+  const { t, language } = useT();
   const set = (change: Partial<Recurrence>) => onChange({ ...rule, ...change });
   const monthly = rule.unit === 'month' || rule.unit === 'year';
 
@@ -86,29 +88,29 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Choice
-          label="Frequency"
+          label={t('recurrence.frequency')}
           value={presetOf(rule)}
           options={[
-            ...(Object.keys(PRESETS) as Preset[]).map((value) => ({ value, label: PRESETS[value].label })),
-            ...(presetOf(rule) === 'custom' ? [{ value: 'custom' as const, label: 'Custom' }] : []),
+            ...(Object.keys(PRESETS) as Preset[]).map((value) => ({ value, label: t(`recurrence.preset.${value}`) })),
+            ...(presetOf(rule) === 'custom' ? [{ value: 'custom' as const, label: t('recurrence.preset.custom') }] : []),
           ]}
           onChange={applyPreset}
         />
         <div className="grid grid-cols-2 gap-4">
           <Field
-            label="Repeat every"
+            label={t('recurrence.repeatEvery')}
             type="number"
             value={rule.every ? String(rule.every) : ''}
             onChange={(every) => set({ every: Number(every) })}
           />
           <Choice
-            label="Unit"
+            label={t('recurrence.unit')}
             value={rule.unit}
             options={[
-              { value: 'day', label: 'Days' },
-              { value: 'week', label: 'Weeks' },
-              { value: 'month', label: 'Months' },
-              { value: 'year', label: 'Years' },
+              { value: 'day', label: t('recurrence.units.day') },
+              { value: 'week', label: t('recurrence.units.week') },
+              { value: 'month', label: t('recurrence.units.month') },
+              { value: 'year', label: t('recurrence.units.year') },
             ]}
             onChange={(unit) => set({ unit })}
           />
@@ -117,12 +119,12 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
 
       {rule.unit === 'week' && (
         <Toggles
-          label="Weekdays"
+          label={t('recurrence.weekdays')}
           minWidth="3rem"
           items={[1, 2, 3, 4, 5, 6, 0].map((value) => ({
             value,
-            label: WEEKDAYS[value].slice(0, 3),
-            name: WEEKDAYS[value],
+            label: capitalize(weekdayName(value, 'short', language), language),
+            name: capitalize(weekdayName(value, 'long', language), language),
           }))}
           selected={rule.weekdays}
           onToggle={(day) => set({ weekdays: toggle(rule.weekdays, day) })}
@@ -133,31 +135,34 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
         <>
           <div className="grid gap-4 sm:grid-cols-2">
             <Choice
-              label="On"
+              label={t('recurrence.on')}
               value={rule.nth ? 'nth' : 'days'}
               options={[
-                { value: 'days', label: 'Days of the month' },
-                { value: 'nth', label: 'A weekday' },
+                { value: 'days', label: t('recurrence.daysOfMonth') },
+                { value: 'nth', label: t('recurrence.aWeekday') },
               ]}
               onChange={(mode) => set({ nth: mode === 'nth' ? { week: 1, weekday: weekdayOf(start) } : null })}
             />
             {rule.nth && (
               <div className="grid grid-cols-2 gap-4">
                 <Choice
-                  label="Which"
+                  label={t('recurrence.which')}
                   value={String(rule.nth.week)}
                   options={([1, 2, 3, 4, -1] as const).map((week) => ({
                     value: String(week),
-                    label: NTH[week][0].toUpperCase() + NTH[week].slice(1),
+                    label: t(`recurrence.nth.${nthKey(week)}`),
                   }))}
                   onChange={(week) =>
                     set({ nth: { week: Number(week) as 1, weekday: rule.nth!.weekday } })
                   }
                 />
                 <Choice
-                  label="Weekday"
+                  label={t('recurrence.weekday')}
                   value={String(rule.nth.weekday)}
-                  options={[1, 2, 3, 4, 5, 6, 0].map((day) => ({ value: String(day), label: WEEKDAYS[day] }))}
+                  options={[1, 2, 3, 4, 5, 6, 0].map((day) => ({
+                    value: String(day),
+                    label: capitalize(weekdayName(day, 'long', language), language),
+                  }))}
                   onChange={(weekday) => set({ nth: { week: rule.nth!.week, weekday: Number(weekday) } })}
                 />
               </div>
@@ -165,12 +170,13 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
           </div>
           {!rule.nth && (
             <Toggles
-              label="Days of the month"
+              label={t('recurrence.daysOfMonth')}
               minWidth="2.25rem"
               items={Array.from({ length: 31 }, (_, index) => index + 1).map((value) => ({
                 value,
-                label: value === 31 ? 'Last day' : String(value),
-                name: value === 31 ? 'Last day' : `Day ${value}`,
+                label: value === 31 ? t('recurrence.lastDay') : String(value),
+                name: value === 31 ? t('recurrence.lastDay') : t('recurrence.day', { day: value }),
+                wide: value === 31,
               }))}
               selected={rule.monthDays}
               onToggle={(day) => set({ monthDays: toggle(rule.monthDays, day) })}
@@ -182,23 +188,23 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         {monthly && (
           <Choice
-            label="If it falls on a weekend"
+            label={t('recurrence.weekend')}
             value={rule.weekend}
             options={[
-              { value: 'keep', label: 'Keep the date' },
-              { value: 'before', label: 'Move to Friday' },
-              { value: 'after', label: 'Move to Monday' },
+              { value: 'keep', label: t('recurrence.keep') },
+              { value: 'before', label: t('recurrence.before') },
+              { value: 'after', label: t('recurrence.after') },
             ]}
             onChange={(weekend) => set({ weekend })}
           />
         )}
         <Choice
-          label="Ends"
+          label={t('recurrence.ends')}
           value={rule.end.kind}
           options={[
-            { value: 'never', label: 'Never' },
-            { value: 'on', label: 'On a date' },
-            { value: 'after', label: 'After a number of times' },
+            { value: 'never', label: t('recurrence.never') },
+            { value: 'on', label: t('recurrence.onDate') },
+            { value: 'after', label: t('recurrence.afterCount') },
           ]}
           onChange={(kind) =>
             set({
@@ -208,7 +214,7 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
         />
         {rule.end.kind === 'on' && (
           <Field
-            label="End date"
+            label={t('recurrence.endDate')}
             type="date"
             value={rule.end.date}
             onChange={(date) => set({ end: { kind: 'on', date } })}
@@ -216,7 +222,7 @@ export function RecurrenceFields({ rule, start, onChange }: Props) {
         )}
         {rule.end.kind === 'after' && (
           <Field
-            label="Number of times"
+            label={t('recurrence.count')}
             type="number"
             value={rule.end.count ? String(rule.end.count) : ''}
             onChange={(count) => set({ end: { kind: 'after', count: Number(count) } })}

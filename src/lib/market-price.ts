@@ -1,4 +1,5 @@
 import type { HostAPI } from '@wealthfolio/addon-sdk';
+import { translate } from '../i18n/translate';
 import { cashCurrency, majorPrice } from './currency';
 import type { ScheduledAsset } from './schedule';
 
@@ -74,7 +75,7 @@ export async function marketPrice(
   });
   if (response.status === 404) return { status: 'unavailable' };
   if (response.status !== 200)
-    throw new Error(`Couldn't get the market price (Yahoo Finance returned ${response.status}).`);
+    throw new Error(translate('errors.marketPrice', { status: response.status }));
 
   const [result] = (JSON.parse(response.body) as Chart).chart.result;
   // A different currency means a different listing, so its price would be wrong.

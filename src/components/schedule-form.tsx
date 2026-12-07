@@ -3,6 +3,7 @@ import {
   Button, Card, CardContent, Checkbox, Label, Page, PageContent, PageHeader, useDateFormatting,
 } from '@wealthfolio/ui';
 import { useState } from 'react';
+import { type Translate, useT } from '../i18n';
 import { cashCurrency } from '../lib/currency';
 import { addDays, dayOf, isDate, isTime, today, validateRecurrence, weekdayOf } from '../lib/recurrence';
 import { type Schedule, pending, upcoming } from '../lib/schedule';
@@ -24,18 +25,23 @@ export function newSchedule(): Schedule {
   };
 }
 
+/** What is wrong with a schedule, as a translation key, or null. */
 function validate(schedule: Schedule, shares: boolean): string | null {
-  if (!schedule.name.trim()) return 'Enter a name.';
-  if (!schedule.accountId) return 'Choose an account.';
-  if (schedule.kind === 'transfer' && !schedule.toAccountId) return 'Choose the account to transfer to.';
-  if (schedule.kind === 'investment' && !schedule.asset) return 'Choose what to invest in.';
-  if (!((shares ? schedule.quantity : schedule.amount) > 0))
-    return shares ? 'Enter a number of shares above 0.' : 'Enter an amount above 0.';
-  if (!(schedule.fee >= 0)) return 'Enter a fee of 0 or more.';
-  if (!shares && schedule.fee >= schedule.amount) return 'The fee must be less than the amount.';
-  if (!isDate(schedule.start)) return 'Choose a start date.';
-  if (!isTime(schedule.time)) return 'Choose a time.';
+  if (!schedule.name.trim()) return 'errors.name';
+  if (!schedule.accountId) return 'errors.account';
+  if (schedule.kind === 'transfer' && !schedule.toAccountId) return 'errors.toAccount';
+  if (schedule.kind === 'investment' && !schedule.asset) return 'errors.asset';
+  if (!((shares ? schedule.quantity : schedule.amount) > 0)) return shares ? 'errors.shares' : 'errors.amount';
+  if (!(schedule.fee >= 0)) return 'errors.fee';
+  if (!shares && schedule.fee >= schedule.amount) return 'errors.feeTooHigh';
+  if (!isDate(schedule.start)) return 'errors.start';
+  if (!isTime(schedule.time)) return 'errors.time';
   return validateRecurrence(schedule.rule);
+}
+
+function amountLabel(t: Translate, currency: string, investing: boolean) {
+  if (investing) return currency ? t('form.amountInWithFee', { currency }) : t('form.amountWithFee');
+  return currency ? t('common.amountIn', { currency }) : t('common.amount');
 }
 
 const FORM_ID = 'schedule-form';
@@ -50,6 +56,7 @@ interface Props {
 }
 
 export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel }: Props) {
+  const { t } = useT();
   const { formatCalendarDate } = useDateFormatting();
   const [form, setForm] = useState(initial);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
@@ -84,13 +91,13 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
 
   async function submit() {
     const problem = validate(schedule, shares);
-    setError(problem);
+    setError(problem && t(problem));
     if (problem) return;
     setSaving(true);
     try {
       await onSave(schedule);
     } catch (cause) {
-      setError(`Couldn't save: ${cause instanceof Error ? cause.message : String(cause)}`);
+      setError(t('form.saveFailed', { error: cause instanceof Error ? cause.message : String(cause) }));
       setSaving(false);
     }
   }
@@ -100,7 +107,7 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
       <PageHeader
         heading={heading}
         onBack={onCancel}
-        actions={<Button type="submit" form={FORM_ID} disabled={saving}>Save schedule</Button>}
+        actions={<Button type="submit" form={FORM_ID} disabled={saving}>{t('form.save')}</Button>}
       />
       <PageContent style={{ minHeight: 0 }}>
         <form
@@ -120,28 +127,37 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
                 <CardContent className="space-y-4 p-6">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Choice
-                      label="Type"
+                      label={t('form.type')}
                       value={form.kind}
                       options={[
-                        { value: 'deposit', label: 'Deposit (such as income)' },
-                        { value: 'transfer', label: 'Transfer between accounts' },
-                        { value: 'investment', label: 'Investment' },
+                        { value: 'deposit', label: t('form.kind.deposit') },
+                        { value: 'transfer', label: t('form.kind.transfer') },
+                        { value: 'investment', label: t('form.kind.investment') },
                       ]}
                       onChange={(kind) => set({ kind })}
                     />
-                    <Field label="Name" value={form.name} placeholder="Salary" onChange={(name) => set({ name })} />
+                    <Field
+                      label={t('form.name')}
+                      value={form.name}
+                      placeholder={t('form.namePlaceholder')}
+                      onChange={(name) => set({ name })}
+                    />
                     <Choice
-                      label={form.kind === 'transfer' ? 'From account' : 'Account'}
+                      label={form.kind === 'transfer' ? t('form.fromAccount') : t('form.account')}
                       value={form.accountId}
-                      placeholder="Choose an account"
+                      placeholder={t('form.chooseAccount')}
                       options={options(accounts)}
                       onChange={(accountId) => set({ accountId, toAccountId: '' })}
                     />
                     {form.kind === 'transfer' && (
                       <Choice
-                        label="To account"
+                        label={t('form.toAccount')}
                         value={form.toAccountId}
-                        placeholder={account && !targets.length ? `No other ${account.currency} account` : 'Choose an account'}
+                        placeholder={
+                          account && !targets.length
+                            ? t('form.noOtherAccount', { currency: account.currency })
+                            : t('form.chooseAccount')
+                        }
                         options={options(targets)}
                         onChange={(toAccountId) => set({ toAccountId })}
                       />
@@ -158,26 +174,26 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
                     )}
                     {investing && (
                       <Choice
-                        label="Buy"
+                        label={t('form.buy')}
                         value={mode}
                         options={[
-                          { value: 'amount', label: 'For a fixed amount' },
-                          { value: 'shares', label: 'A fixed number of shares' },
+                          { value: 'amount', label: t('form.buyAmount') },
+                          { value: 'shares', label: t('form.buyShares') },
                         ]}
                         onChange={setMode}
                       />
                     )}
                     {shares ? (
-                      <Field label="Shares" type="number" value={quantity} onChange={setQuantity} />
+                      <Field label={t('common.shares')} type="number" value={quantity} onChange={setQuantity} />
                     ) : (
                       <Field
-                        label={`Amount${currency && ` (${currency})`}${investing ? ', including fee' : ''}`}
+                        label={amountLabel(t, currency, investing)}
                         type="number"
                         value={amount}
                         onChange={setAmount}
                       />
                     )}
-                    {investing && <Field label="Fee" type="number" value={fee} placeholder="0" onChange={setFee} />}
+                    {investing && <Field label={t('form.fee')} type="number" value={fee} placeholder="0" onChange={setFee} />}
                   </div>
                 </CardContent>
               </Card>
@@ -189,16 +205,14 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
                       checked={form.review}
                       onCheckedChange={(review) => set({ review: review === true })}
                     />
-                    <Label htmlFor="review">Review before execution</Label>
+                    <Label htmlFor="review">{t('form.review')}</Label>
                   </div>
                   <p className="text-muted-foreground text-sm">
-                    {form.review
-                      ? 'Each transaction waits until you check and post it.'
-                      : 'Transactions post automatically while Wealthfolio is open. Missed dates post the next time you open it.'}
+                    {form.review ? t('form.reviewOn') : t('form.reviewOff')}
                   </p>
                   {past > 0 && !form.paused && (
                     <p className="text-sm">
-                      {past === 1 ? '1 past date' : `${past} past dates`} will wait for your review.
+                      {t('form.pastDates', { count: past })}
                     </p>
                   )}
                 </CardContent>
@@ -208,24 +222,24 @@ export function ScheduleForm({ heading, ctx, accounts, initial, onSave, onCancel
               <CardContent className="space-y-4 p-6">
                 <div className="grid grid-cols-2 gap-4">
                   <Field
-                    label="Start date"
+                    label={t('form.startDate')}
                     type="date"
                     value={form.start}
                     onChange={(start) =>
                       set({ start, rule: isDate(start) && isDate(form.start) ? followStart(form.rule, form.start, start) : form.rule })
                     }
                   />
-                  <Field label="Time" type="time" value={form.time} onChange={(time) => set({ time })} />
+                  <Field label={t('common.time')} type="time" value={form.time} onChange={(time) => set({ time })} />
                 </div>
                 <RecurrenceFields rule={form.rule} start={isDate(form.start) ? form.start : today()} onChange={(rule) => set({ rule })} />
                 {investing && (
                   <p className="text-muted-foreground text-sm">
-                    Buys at the market price at this time, or at the next trade if the market is closed.
+                    {t('form.marketPrice')}
                   </p>
                 )}
                 {next.length > 0 && (
                   <p className="text-muted-foreground text-sm">
-                    Next: {next.map(({ date }) => formatCalendarDate(date)).join(' · ')}
+                    {t('form.nextDates', { dates: next.map(({ date }) => formatCalendarDate(date)).join(' · ') })}
                   </p>
                 )}
               </CardContent>

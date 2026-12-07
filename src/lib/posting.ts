@@ -1,5 +1,6 @@
 import type { ActivityImport, HostAPI, Quote } from '@wealthfolio/addon-sdk';
 import { cashCurrency, majorPrice, round } from './currency';
+import { translate as t } from '../i18n/translate';
 import { marketPrice } from './market-price';
 import { type ISODate, type LocalTime, localTime } from './recurrence';
 import type { Schedule, ScheduledAsset } from './schedule';
@@ -107,7 +108,7 @@ export function buildRows(schedule: Schedule, key: ISODate, draft: Draft): Activ
       { ...row, accountId, activityType: 'TRANSFER_OUT', isExternal: false },
       { ...row, accountId: schedule.toAccountId, activityType: 'TRANSFER_IN', isExternal: false },
     ];
-  if (!asset) throw new Error('Choose what to invest in.');
+  if (!asset) throw new Error(t('errors.asset'));
   return [
     {
       ...row,
@@ -138,23 +139,23 @@ export async function post(
   key: ISODate,
   draft: Draft,
 ): Promise<'posted' | 'existing'> {
-  if (!(draft.amount > 0)) throw new Error('Enter an amount above 0.');
+  if (!(draft.amount > 0)) throw new Error(t('errors.amount'));
   if (schedule.kind === 'investment' && !(draft.price > 0 && draft.quantity > 0))
-    throw new Error('Enter a price and quantity above 0.');
+    throw new Error(t('errors.priceAndQuantity'));
 
   const checked = await api.activities.checkImport(buildRows(schedule, key, draft));
   const errors = errorsIn(checked);
   if (errors.length || checked.some((row) => !row.isValid))
-    throw new Error(errors.join(' ') || 'Wealthfolio rejected this transaction.');
+    throw new Error(errors.join(' ') || t('errors.rejected'));
 
   const duplicates = checked.filter((row) => row.duplicateOfId).length;
   if (duplicates === checked.length) return 'existing';
   // Importing the other side alone would leave an unlinked half of a transfer.
   if (duplicates)
-    throw new Error('One side of this transfer is already recorded. Add the other side by hand.');
+    throw new Error(t('errors.halfTransfer'));
 
   const { summary, activities } = await api.activities.import(checked);
   if (summary.imported === checked.length) return 'posted';
   if (summary.duplicates === checked.length) return 'existing';
-  throw new Error(errorsIn(activities).join(' ') || 'Wealthfolio did not record this transaction.');
+  throw new Error(errorsIn(activities).join(' ') || t('errors.notRecorded'));
 }
